@@ -1,8 +1,5 @@
 package com.zhenya.dpichanger
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
@@ -31,15 +29,6 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.dynamicColorScheme
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-            DpiChangerApp()
-        }
-    }
-}
-
 private val DPI_PRESETS = listOf(160, 180, 200, 220, 240, 260, 280, 300, 320)
 
 @Composable
@@ -49,15 +38,13 @@ fun DpiChangerApp() {
     var statusMessage by remember { mutableStateOf<String?>(null) }
     val listState = rememberScalingLazyListState()
 
-    // 1. Исправили ошибку 'ColorScheme?': принудительно приводим к не-null типу
     val colorScheme: ColorScheme = try {
-        dynamicColorScheme(context)
+        dynamicColorScheme(context) ?: MaterialTheme.colorScheme
     } catch (e: Exception) {
         MaterialTheme.colorScheme
     }
 
     MaterialTheme(colorScheme = colorScheme) {
-        // 2. Исправили ошибку `@Composable invocations`: обернули TimeText и список в ScreenScaffold
         ScreenScaffold(
             timeText = { TimeText() }
         ) {
@@ -98,32 +85,28 @@ fun DpiChangerApp() {
                     }
                 }
 
-                // 3. Исправили ошибку `Argument type mismatch`:
-                // Для ScalingLazyColumn из Wear Compose итерация по списку пишется через цикл или через явный вызов по индексу/размеру
-                DPI_PRESETS.forEach { dpi ->
-                    item {
-                        val isCurrent = dpi == currentDpi
-                        Button(
-                            onClick = {
-                                DensityUtils.setDensity(dpi).fold(
-                                    onSuccess = {
-                                        currentDpi = dpi
-                                        statusMessage = "Применено: $dpi"
-                                    },
-                                    onFailure = { e ->
-                                        statusMessage = e.message ?: "Ошибка"
-                                    }
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(0.85f),
-                            colors = if (isCurrent) {
-                                ButtonDefaults.buttonColors()
-                            } else {
-                                ButtonDefaults.filledTonalButtonColors()
-                            }
-                        ) {
-                            Text("$dpi dpi")
+                items(DPI_PRESETS) { dpi ->
+                    val isCurrent = dpi == currentDpi
+                    Button(
+                        onClick = {
+                            DensityUtils.setDensity(dpi).fold(
+                                onSuccess = {
+                                    currentDpi = dpi
+                                    statusMessage = "Применено: $dpi"
+                                },
+                                onFailure = { e ->
+                                    statusMessage = e.message ?: "Ошибка"
+                                }
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(0.85f),
+                        colors = if (isCurrent) {
+                            ButtonDefaults.buttonColors()
+                        } else {
+                            ButtonDefaults.filledTonalButtonColors()
                         }
+                    ) {
+                        Text("$dpi dpi")
                     }
                 }
 
@@ -136,7 +119,7 @@ fun DpiChangerApp() {
                                     statusMessage = "Сброшено на заводское"
                                 },
                                 onFailure = { e ->
-                                        statusMessage = e.message ?: "Ошибка"
+                                    statusMessage = e.message ?: "Ошибка"
                                 }
                             )
                         },
@@ -161,4 +144,3 @@ fun DpiChangerApp() {
         }
     }
 }
-
