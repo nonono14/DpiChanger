@@ -1,5 +1,9 @@
 package com.zhenya.dpichanger
 
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +33,15 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.dynamicColorScheme
 
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            DpiChangerApp()
+        }
+    }
+}
+
 private val DPI_PRESETS = listOf(160, 180, 200, 220, 240, 260, 280, 300, 320)
 
 @Composable
@@ -38,9 +51,9 @@ fun DpiChangerApp() {
     var statusMessage by remember { mutableStateOf<String?>(null) }
     val listState = rememberScalingLazyListState()
 
-    val colorScheme: ColorScheme = try {
+    val colorScheme: ColorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         dynamicColorScheme(context) ?: MaterialTheme.colorScheme
-    } catch (e: Exception) {
+    } else {
         MaterialTheme.colorScheme
     }
 
